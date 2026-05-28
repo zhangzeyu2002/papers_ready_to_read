@@ -1,5 +1,7 @@
 # papers_ready_to_read
 
+[中文说明 / Chinese README](./README.zh-CN.md)
+
 `papers_ready_to_read` is a lightweight local web app for keeping a paper reading list, enriching entries with metadata, and archiving what you have finished reading with notes, tags, and summaries.
 
 It is designed for a simple workflow:
