@@ -1,0 +1,19 @@
+{
+  "name": "papers-ready-to-read",
+  "version": "1.0.0",
+  "private": false,
+  "description": "A lightweight local web app for collecting papers to read, archiving them with notes and tags, and fetching metadata from arXiv, Crossref, and Semantic Scholar.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "papers",
+    "reading-list",
+    "arxiv",
+    "crossref",
+    "semantic-scholar",
+    "research"
+  ],
+  "license": "MIT"
+}

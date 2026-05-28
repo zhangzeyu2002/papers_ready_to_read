@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paper List</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
+  <div class="page-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Reading Workflow</p>
+        <h1>papers ready to read</h1>
+        <p class="hero-copy">
+          贴入论文链接后自动抓取题目、作者、年份和摘要；读完后一键归档，并补上标签、笔记和总结。
+        </p>
+        <p id="server-hint" class="server-hint">
+          直接打开也能用；通过本地服务打开时，可启用 arXiv / Crossref / Semantic Scholar 元数据抓取。
+        </p>
+      </div>
+      <div class="hero-card">
+        <div class="hero-stat">
+          <span id="pending-count">0</span>
+          <label>待阅读</label>
+        </div>
+        <div class="hero-stat">
+          <span id="archived-count">0</span>
+          <label>已归档</label>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel composer">
+        <div class="section-title">
+          <h2>添加论文</h2>
+          <p>录入链接后先抓元数据，再决定要不要补自己的标签和备注。</p>
+        </div>
+
+        <form id="paper-form" class="paper-form">
+          <label>
+            论文链接
+            <input id="paper-url" name="url" type="url" placeholder="https://arxiv.org/abs/... 或 DOI / PDF 链接" required>
+          </label>
+
+          <div class="form-grid">
+            <label>
+              标题
+              <input id="paper-title" name="title" type="text" placeholder="可留空，系统会自动抓取">
+            </label>
+            <label>
+              作者
+              <input id="paper-authors" name="authors" type="text" placeholder="例如：Smith, Lee, Chen">
+            </label>
+            <label>
+              年份
+              <input id="paper-year" name="year" type="number" min="1900" max="2100" placeholder="2026">
+            </label>
+            <label>
+              标签
+              <input id="paper-tags" name="tags" type="hidden">
+              <div id="composer-tag-picker" class="tag-picker"></div>
+            </label>
+          </div>
+
+          <label>
+            摘要
+            <textarea id="paper-abstract" name="abstract" rows="5" placeholder="系统会优先从 API 抓摘要，你也可以手动补充"></textarea>
+          </label>
+
+          <div class="tag-creation-panel">
+            <label>
+              新标签名
+              <input id="new-tag-name" type="text" placeholder="例如：RAG / Vision / Optimization">
+            </label>
+            <label>
+              颜色
+              <input id="new-tag-color" type="color" value="#ad4d2f">
+            </label>
+            <button class="ghost-btn" type="button" id="create-tag-btn">新增标签</button>
+          </div>
+
+          <div class="tag-manager">
+            <div class="tag-manager-head">
+              <strong>标签管理</strong>
+              <span>可以删除不再需要的标签，已挂载的论文会自动移除这个标签。</span>
+            </div>
+            <div id="tag-library" class="tag-library"></div>
+          </div>
+
+          <label>
+            备注 / 想读原因
+            <textarea id="paper-note" name="note" rows="3" placeholder="为什么想读？准备重点关注什么？"></textarea>
+          </label>
+
+          <div class="form-actions">
+            <button class="primary-btn" type="submit" id="submit-btn">加入清单</button>
+            <button class="ghost-btn" type="button" id="autofill-btn">抓取元数据</button>
+          </div>
+          <p id="composer-status" class="status-text">等待抓取。</p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="section-title">
+          <h2>标签筛选</h2>
+          <p id="filter-summary">可按标签筛选待阅读和已归档论文</p>
+        </div>
+        <div id="filter-bar" class="filter-bar"></div>
+      </section>
+
+      <section class="panel">
+        <div class="section-title">
+          <h2>待阅读</h2>
+          <p>准备开始读的时候，再补笔记和标签细节。</p>
+        </div>
+        <div id="pending-list" class="paper-list empty-state-host"></div>
+      </section>
+
+      <section class="panel">
+        <div class="section-title">
+          <h2>已归档</h2>
+          <p>读完后保留标签、摘要、总结和元数据来源。</p>
+        </div>
+        <div id="archived-list" class="paper-list empty-state-host"></div>
+      </section>
+    </main>
+  </div>
+
+  <template id="paper-card-template">
+    <article class="paper-card">
+      <div class="paper-card-top">
+        <div>
+          <div class="paper-source-row">
+            <span class="source-badge"></span>
+            <span class="paper-year"></span>
+          </div>
+          <h3 class="paper-title"></h3>
+          <p class="paper-authors"></p>
+        </div>
+        <div class="paper-actions"></div>
+      </div>
+
+      <a class="paper-link" target="_blank" rel="noreferrer"></a>
+      <p class="metadata-line"></p>
+
+      <div class="meta-row">
+        <div class="tag-list"></div>
+      </div>
+
+      <div class="abstract-box">
+        <strong>摘要</strong>
+        <div class="paper-abstract"></div>
+      </div>
+
+      <details class="editor">
+        <summary>编辑详情</summary>
+        <form class="card-form">
+          <label>
+            标题
+            <input name="title" type="text">
+          </label>
+          <label>
+            作者
+            <input name="authors" type="text">
+          </label>
+          <div class="form-grid compact">
+            <label>
+              年份
+              <input name="year" type="number" min="1900" max="2100">
+            </label>
+            <label>
+              标签
+              <input name="tags" type="hidden">
+              <div class="tag-picker-host"></div>
+            </label>
+          </div>
+          <label>
+            摘要
+            <textarea name="abstract" rows="5"></textarea>
+          </label>
+          <label>
+            阅读笔记
+            <textarea name="note" rows="3"></textarea>
+          </label>
+          <label class="summary-field">
+            总结
+            <textarea name="summary" rows="4" placeholder="归档时建议补一句总结：核心方法、启发、是否值得复读"></textarea>
+          </label>
+          <div class="inline-actions">
+            <button type="button" class="ghost-btn small-btn" data-action="refresh-metadata">刷新元数据</button>
+            <button type="submit" class="ghost-btn small-btn">保存修改</button>
+          </div>
+          <p class="card-status status-text">等待操作。</p>
+        </form>
+      </details>
+    </article>
+  </template>
+
+  <script src="./app.js"></script>
+</body>
+</html>
